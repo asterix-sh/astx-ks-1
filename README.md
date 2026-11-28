@@ -207,9 +207,13 @@ The published figures were read from the papers and have not been reproduced her
   labels: annotators disagree, and a minor key and its relative major are a matter of convention.
 - **Relative major and minor is the main error.** On the author's songs, 94% have the right notes and 72.5% the
   right name: nearly every miss is a minor key called by its relative major.
-- **GTZAN here is a fifth of the set (172 clips), after training on the rest.** Published GTZAN scores (S-KEY
-  74.4 MIREX) are on all 837 clips with none trained on, and are not comparable. A run with GTZAN left out has not
-  been done.
+- **GTZAN in the table above is a fifth of the set (172 clips), after training on the rest.** Published GTZAN
+  scores are on all 837 clips with none trained on, so a second run was made with GTZAN left out of training
+  altogether, everything else the same: on all 837 clips it is 73.1% right and 0.790 MIREX (right notes 76.8%).
+  Set beside S-KEY's 74.4 MIREX and madmom's 67.9 as S-KEY's authors report them, with two cautions. The
+  archive's committee labels were made by networks that had trained on GTZAN, so GTZAN's labels reached that
+  run at one remove, through other music. And our MIREX score gives half a point for a fifth either way, where
+  some scorers count only the fifth above; the 73.1% exactly right is free of that.
 - **Trained on none of the test files, but on files of the same kinds**: other clips of GTZAN, other Freesound
   loops, and other loops by the same makers as producers' sets A, B and C. GiantSteps key, the author's songs and
   the unseen maker's loops are a set, a catalogue and a maker it never trained on.
