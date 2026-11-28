@@ -12,7 +12,8 @@ and above all the loops and beats that producers make, where it names the key of
 has heard and the right notes (the key or its relative) of 94% of finished songs it has not. The tables, and
 what they do and do not show, are under [Results](#results).
 
-Its sibling for tempo is ASTX-BPM-1.
+This is version 1, frozen on 2026-11-28: the weights here will not change under this name. Its sibling for tempo
+is ASTX-BPM-1.
 
 ## Contents
 
@@ -240,6 +241,10 @@ The published figures were read from the papers and have not been reproduced her
 | Part-mixes of the MIDI songs (some instruments without the others) | Freesound loops / unseen maker's loops | 60.1 / 58.0% | 62.1 / 47.8% |
 | Generated songs | GiantSteps / GTZAN | 68.4 / 74.4% | 68.9 / 72.1% |
 | A constant lean towards minor keys | GiantSteps / GTZAN | 66.1 / 77.9% | 68.5 / 73.8% |
+| Listening in several keys at once (pitch-shifted copies, averaged) | all | | no change |
+| A penalty for naming the relative key (0.5) | the author's songs / GiantSteps | 72.5 / 68.5% | 76.5 / 69.4% |
+| The archive relabelled by stronger networks (16,410 to 18,716 clips) | GTZAN | 75.6% | 71.5% |
+| Five trained copies folded into one (distillation) | 1,388 real songs, pooled | 983 right | 990 to 993 right |
 
 Every real gain came from adding a kind of music the model had not heard, with labels that could be trusted.
 The gain showed on that kind of music and mostly nowhere else. Nothing done to the network or to how it is
@@ -249,6 +254,12 @@ data, the more each song was worth: 355 producers' loops did more for producers'
 The share of training given to producers' music is a dial, not a gain. At 25% in place of 15%, the author's songs
 rise to 78.4% and GiantSteps to 70.0%, and GTZAN falls to 72.1% and Freesound loops to 58.1%. The released weights
 are the balanced ones.
+
+The last four rows were the final round before version 1, and they are why it stopped there. Four networks
+trained with version 1's recipe from different seeds got 981 to 988 of the same 1,388 songs right, so a change
+has to clear that spread to count, and none did: the best, five copies folded into one, got 993 right and was
+behind on the held-back songs it was chosen by. Version 1's weights are the first recipe's, unchanged. Its next
+gain, if the pattern above holds, will come from another kind of labelled music, not from training.
 
 ## Limits
 
@@ -270,7 +281,8 @@ packs the features), then:
 python training/train_key_network.py --songs FEATURES/key_songs.tsv --out RUN --batch 128 --rate 4e-3 --epochs 80 --steps 300 --masks 2 --drop 0.3 --mix train=0.22,train:producer=0.15,train:beats=0.05,train:looperman=0.05,train:midi=0.2,train:gold=0.23,train:synth=0.1
 ```
 
-The run writes `key_network.bin` and `KeyReference.h`: copy them to `weights/` and `src/`, rebuild, and
+`--relative-penalty`, `--teachers` and `--distil` are the final round's experiments (above); version 1 uses
+none of them. The run writes `key_network.bin` and `KeyReference.h`: copy them to `weights/` and `src/`, rebuild, and
 `astx_ks --check` must pass.
 
 The producers' loops, the type beats and the author's songs are not public, so the released weights cannot be
