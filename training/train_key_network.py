@@ -257,6 +257,10 @@ def main():
     parser.add_argument("--unlabelled", type=float, default=0.0,
                         help="how much the songs with no key count: 0 leaves them out")
     parser.add_argument("--sure", type=float, default=0.0, help="the teacher's chance for a key under which a song with no key is passed over")
+    parser.add_argument("--relative-penalty", type=float, default=0.0,
+                        help="how much the chance given to the right key's relative counts against a network, beyond plain error")
+    parser.add_argument("--teachers", nargs="*", default=[], help="finished runs whose averaged chances the network also learns from")
+    parser.add_argument("--distil", type=float, default=0.5, help="how much the teachers count, against the labels, when there are teachers")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--out", default=None)
     options = parser.parse_args()
@@ -296,6 +300,17 @@ def main():
     optimiser = torch.optim.AdamW(model.parameters(), lr=options.rate, weight_decay=options.decay)
     schedule = torch.optim.lr_scheduler.OneCycleLR(optimiser, max_lr=options.rate, total_steps=options.epochs * options.steps)
     loss_of = nn.CrossEntropyLoss(label_smoothing=0.1)
+
+    # The relative of each key: its commonest mistake, since the two have the same notes.
+    keys_24 = torch.arange(24, device=device)
+    relative_of = torch.where(keys_24 < 12, (keys_24 + 9) % 12 + 12, (keys_24 % 12 + 3) % 12)
+
+    teachers = []
+    for run in options.teachers:
+        saved = torch.load(pathlib.Path(run) / "key_network.pt", map_location=device)
+        teacher = KeyNet(SHAPES[saved["shape"]], saved["width"], 0.0, 0.0, saved["weighing"]).to(device)
+        teacher.load_state_dict(saved["state"])
+        teachers.append(teacher.eval())
     best, best_state, started = 0.0, None, time.time()
 
     for epoch in range(options.epochs):
@@ -303,8 +318,20 @@ def main():
         total = agreed = 0.0
 
         for (pieces, keys), pair in zip(examples, pairs if pairs is not None else [None] * options.steps):
+            pieces, keys = pieces.to(device), keys.to(device)
+
             with quick:
-                loss = loss_of(model(pieces.to(device)).float(), keys.to(device))
+                scores = model(pieces).float()
+
+            loss = loss_of(scores, keys)
+
+            if options.relative_penalty > 0:
+                loss = loss + options.relative_penalty * torch.softmax(scores, 1).gather(1, relative_of[keys][:, None]).mean()
+
+            if teachers:
+                with torch.no_grad(), quick:
+                    taught = torch.stack([torch.softmax(teacher(pieces).float(), 1) for teacher in teachers]).mean(0)
+                loss = (1 - options.distil) * loss + options.distil * -(taught * torch.log_softmax(scores, 1)).sum(1).mean()
 
             if pair is not None:
                 # A song with no key still says this: moved up n semitones, its key moves up n. The averaged
