@@ -51,11 +51,11 @@ The sets, each a clone of its annotations with its audio beside them (the README
               Each repeated to thirty seconds (features/looperman). All train:looperman.
     friends-loops  other producers' melody loops, named with their keys by their makers
               (FOLDER/friends-loops/answers.tsv). 80% train:producer, 20% test:friendloops.
-    pack-loops  loops from many producers gathered by the author, named with their keys; only the ones a committee
+    pack-loops  loops from many producers, given for this by their makers, named with their keys; only the ones a committee
               confirms (training/named_key_songs.py --strict), since most of the names proved wrong. 80%
               train:producer, 20% test:packloops.
-    telegram-loops  two producers' catalogues of melody loops (about 1,100 with a key in the name), from the
-              user. 85% train:producer, 15% test:telegramloops.
+    telegram-loops  two producers' catalogues of melody loops (about 1,100 with a key in the name), given
+              for this by the producers. 85% train:producer, 15% test:telegramloops.
     type-beats  finished beats with the key and tempo in their titles. 80% train:beats, 20% test:beats.
 
 Which part a song falls in comes from its name alone, so it is the same every time.
