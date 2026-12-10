@@ -73,7 +73,10 @@ def key_in(name):
 
 def tempo_in(name):
     """The number beside `bpm`, or failing that the first number a tempo is likely to be."""
-    name = name.lower()
+    # A key written straight before a tempo (`Am140`, `cmin150`) is taken out first, so that the number after it
+    # stands on its own.
+    name = SHORT.sub(" ", name)
+    name = LONG.sub(" ", name.lower())
     beside = [int(a or b) for a, b in BEATS.findall(name)]
     numbers = beside or [int(number) for number in TEMPO.findall(name)]
 
