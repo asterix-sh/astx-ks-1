@@ -305,9 +305,20 @@ rebuilt exactly from public data. Everything else can be fetched from its source
 - Raffel, "Learning-Based Methods for Comparing Sequences", 2016 (Lakh MIDI).
 - Bogdanov et al., "Essentia", 2013 (used to label training data only; it is not part of the model).
 
-## Licence and data
+## Training data
 
-No licence has been chosen yet: until one is, all rights are reserved. Before this is made public, decide whether
-weights trained on copyrighted previews (GiantSteps-MTG), GTZAN, Free Music Archive clips under non-commercial
-or no-derivatives licences, and loops fetched from looperman.com may be released as they are, or whether a second
-set trained only on freely licensed sources should stand beside them.
+The network was trained on GiantSteps-MTG, GTZAN with Lerch's key annotations, the Freesound Loop Dataset, Lakh
+MIDI songs rendered with soundfonts, Free Music Archive clips (some under non-commercial licences), loops from
+looperman.com, private collections of producers' loops and type beats, and generated songs. [Data](#data) says how
+much of each was used and where its keys came from.
+
+None of these datasets is redistributed here: this repository holds no audio, only the code that prepared it and
+the weights it trained. Fetch each set from its own source, under its own terms.
+
+## Licence
+
+- The code (`src/`, `training/`, `CMakeLists.txt`) is under the MIT licence: [`LICENSE`](LICENSE).
+- The weights (`weights/key_network.bin` and `weights/key_network.pt`) are under Creative Commons
+  Attribution-NonCommercial 4.0 (CC BY-NC 4.0): [`weights/LICENSE`](weights/LICENSE). Use them, change them and
+  share them for any non-commercial purpose, crediting ASTX-KS-1 by Asterix Audio. They are non-commercial because
+  some of the music they learnt from is licensed only for non-commercial use.
