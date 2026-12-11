@@ -38,7 +38,7 @@ build/astx_ks --key song.mp3
 ```
 
 `--check` holds the build's arithmetic to PyTorch's on a made-up input (they agree to about 0.000002).
-`--key` prints the key every ten seconds as the file plays, with how sure it is from 0 to 1:
+`--key` prints the key every ten seconds as the file plays and once more at its end, with how sure it is from 0 to 1:
 
 ```
 song.mp3
