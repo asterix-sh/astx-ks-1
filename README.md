@@ -20,6 +20,7 @@ is ASTX-BPM-1.
 - `src/`: the model in plain C++20, with no dependencies: features, network, and the finder that runs them live.
 - `weights/key_network.bin`: the weights as the C++ reads them. `key_network.pt` is the same for PyTorch.
 - `training/`: the scripts that built the datasets and trained the network.
+- `tests/cli.sh`: checks of the command line on tones it makes with ffmpeg (`tests/cli.sh build/astx_ks`).
 
 ## Using it
 
@@ -46,6 +47,10 @@ song.mp3
   20 s: a minor, 0.80
   30 s: a minor, 0.79
 ```
+
+Any file that ffprobe or ffmpeg cannot read is named on stderr, the rest are still answered, and the exit status is 1.
+`--key-features <folder> <file>...` writes each file's features to `<folder>/<name>.f32`; it writes nothing and exits 1
+if two files share a name, and exits 1 if a file cannot be read or written, leaving no part-written `.f32`.
 
 In your own program, use `KeyFinder` (`src/KeyFinder.h`): `prepare (sampleRate)`, then `push (samples, count)`
 with mono audio as it arrives, and read `estimate()`. Nothing is allocated after `prepare`. In an audio plugin,
