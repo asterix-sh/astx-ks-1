@@ -59,7 +59,7 @@ struct Audio
     std::vector<float> mono;
 };
 
-// The file's own sample rate, and its channels averaged.
+// The file's own sample rate, and its channels averaged; no samples if ffprobe or ffmpeg failed on it.
 Audio read (const std::string& path)
 {
     Audio audio;
@@ -71,7 +71,8 @@ Audio read (const std::string& path)
         if (fgets (line, sizeof (line), probe) != nullptr)
             audio.sampleRate = std::atof (line);
 
-        pclose (probe);
+        if (pclose (probe) != 0)
+            audio.sampleRate = 0.0;
     }
 
     if (audio.sampleRate <= 0.0)
@@ -84,24 +85,28 @@ Audio read (const std::string& path)
         for (size_t got; (got = fread (block.data(), sizeof (float), block.size(), pipe)) > 0;)
             audio.mono.insert (audio.mono.end(), block.begin(), block.begin() + (long) got);
 
-        pclose (pipe);
+        if (pclose (pipe) != 0)
+            audio.mono.clear();
     }
 
     return audio;
 }
 
 // The finder's answer every `every` seconds through each file, heard from its start as it would be live, and once
-// more at its end, so that a loop shorter than `every` seconds is answered too.
+// more at its end, so that a loop shorter than `every` seconds is answered too. 1 if any file could not be read.
 template <typename Finder>
 int answers (Finder& finder, int every, int count, char** paths)
 {
+    auto failed = 0;
+
     for (int i = 0; i < count; ++i)
     {
         const auto audio = read (paths[i]);
 
         if (audio.mono.empty())
         {
-            std::cout << paths[i] << ": cannot read it" << std::endl;
+            std::cerr << paths[i] << ": cannot read it" << std::endl;
+            failed = 1;
             continue;
         }
 
@@ -116,7 +121,8 @@ int answers (Finder& finder, int every, int count, char** paths)
             for (size_t fed = 0; fed < part; fed += 1024)
                 finder.push (audio.mono.data() + done + fed, (int) std::min<size_t> (1024, part - fed));
 
-            const auto mark = (done / second) % (size_t) every == (size_t) every - 1;
+            // A short last part has not reached the mark its start is counted toward.
+            const auto mark = part == second && (done / second) % (size_t) every == (size_t) every - 1;
             const auto last = done + part == audio.mono.size();
 
             if (mark || last)
@@ -128,15 +134,36 @@ int answers (Finder& finder, int every, int count, char** paths)
         }
     }
 
-    return 0;
+    return failed;
 }
 
-// The features of every file, as float32 rows in <folder>/<file's stem>.f32: what training reads.
+// The features of every file, as float32 rows in <folder>/<file's stem>.f32: what training reads. Nothing is
+// written if two files share a stem, since one's features would stand under the other's name; 1 if any file could
+// not be read or written.
 template <typename Features, typename Prepare>
 int dump (Prepare&& prepare, const std::filesystem::path& folder, int count, char** paths)
 {
     constexpr auto chunk = 1024;
-    std::filesystem::create_directories (folder);
+    const auto target = [&] (int i) { return folder / (std::filesystem::path (paths[i]).stem().string() + ".f32"); };
+
+    for (int i = 0; i < count; ++i)
+        for (int j = 0; j < i; ++j)
+            if (target (i) == target (j))
+            {
+                std::cerr << paths[j] << " and " << paths[i] << " would both be written to " << target (i).string() << "; nothing written" << std::endl;
+                return 1;
+            }
+
+    std::error_code error;
+    std::filesystem::create_directories (folder, error);
+
+    if (error)
+    {
+        std::cerr << folder.string() << ": " << error.message() << std::endl;
+        return 1;
+    }
+
+    auto failed = 0;
 
     for (int i = 0; i < count; ++i)
     {
@@ -144,7 +171,8 @@ int dump (Prepare&& prepare, const std::filesystem::path& folder, int count, cha
 
         if (audio.mono.empty())
         {
-            std::cout << paths[i] << ": cannot read it" << std::endl;
+            std::cerr << paths[i] << ": cannot read it" << std::endl;
+            failed = 1;
             continue;
         }
 
@@ -154,18 +182,27 @@ int dump (Prepare&& prepare, const std::filesystem::path& folder, int count, cha
 
         Features features;
         std::vector<float> frame ((size_t) prepare (features, resampler.maxOutput()));
-        std::ofstream out (folder / (std::filesystem::path (paths[i]).stem().string() + ".f32"), std::ios::binary);
+        std::ofstream out (target (i), std::ios::binary);
 
-        for (size_t done = 0; done < audio.mono.size(); done += chunk)
+        for (size_t done = 0; out && done < audio.mono.size(); done += chunk)
         {
             features.push (resampled.data(), resampler.process (audio.mono.data() + done, (int) std::min<size_t> (chunk, audio.mono.size() - done), resampled.data()));
 
             while (features.next (frame.data()))
                 out.write ((const char*) frame.data(), (std::streamsize) (frame.size() * sizeof (float)));
         }
+
+        out.close();
+
+        if (! out)
+        {
+            std::cerr << target (i).string() << ": cannot write it" << std::endl;
+            std::filesystem::remove (target (i), error);
+            failed = 1;
+        }
     }
 
-    return 0;
+    return failed;
 }
 
 int keyFeatures (KeyFeatures& features, int maxPush)
